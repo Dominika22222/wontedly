@@ -1,127 +1,103 @@
 # Wontedly
 
-Wontedly is a browser-based color reflection website. It offers a 40-question personality-style test, calculates scores for four color styles, and provides an optional AI chat for discussing the result.
+Wontedly is a personality-reflection website focused on four color styles:
 
-The project is intentionally framework-free: HTML, CSS, and vanilla JavaScript run directly in the browser. A Cloudflare Worker serves the static files and provides the chat API.
+- **Red** — drive and decisive action
+- **Yellow** — energy and connection
+- **Green** — steadiness and support
+- **Blue** — clarity and thoughtful care
 
-## Color styles
+The website is designed as a reflective starting point, not a scientific personality assessment or diagnosis.
 
-- **Red:** drive and decisive action
-- **Yellow:** energy and connection
-- **Green:** steadiness and support
-- **Blue:** clarity and thoughtful care
+## How the website works
 
-The quiz is reflective and is not a scientific psychological assessment.
+### 1. Landing page
 
-## Architecture
+The `index.html` page introduces Wontedly and explains the four color styles. Visitors can navigate to the test or explore a shorter reflection.
 
-```text
-index.html              Main landing page
-app.js                  Landing-page reflection experience
-color-test.html         40-question test page
-color-test.js           Quiz questions and browser-side scoring
-color-result.js         Main-color highlighting and result presentation
-ai-assistant.js         Chat form and /api/chat client
-ai-assistant.css        Chat interface styles
-src/index.js            Cloudflare Worker entry point
-functions/api/chat.js   Deprecated Pages stub; not the active backend
-wrangler.toml           Worker and static-assets configuration
-```
+The homepage uses `style.css`, along with `app.js` for interactive landing-page cards and reflections.
 
-### Request flow
+### 2. 40-question color test
 
-1. The browser loads the static HTML, CSS, and JavaScript assets.
-2. `color-test.js` records answers and calculates color scores locally.
-3. `ai-assistant.js` sends the result context and user question to `POST /api/chat`.
-4. `src/index.js` validates the request and calls OpenRouter using the server-side `OPENROUTER_API_KEY` secret.
-5. The Worker returns the AI reply to the browser.
+The test is available on `color-test.html`.
 
-No quiz answers or chat messages are stored by the application.
+A visitor:
 
-## Run locally
+1. Starts the test.
+2. Answers one question at a time.
+3. Chooses an option for each of 40 questions.
+4. Uses Previous or Next to move through the test.
+5. Receives a final color result and score breakdown.
 
-This repository has no build step or JavaScript dependencies.
+The question data and navigation are handled in `color-test.js`.
 
-Serve the repository root with any static server:
+### 3. Scoring
+
+Every answer is associated with one of the four color styles.
+
+`color-test.js` records the selected answer, totals each color, and identifies the highest-scoring color. If more than one color reaches the highest score, the result is displayed as a blend.
+
+The score list is rendered in the browser. `color-result.js` then highlights the leading color and applies it to the result heading and score rows.
+
+### 4. Result page
+
+After the test, visitors see:
+
+- Their main color or color blend
+- A short summary
+- Scores for every color
+- A disclaimer explaining that the result is for reflection
+- An optional AI chat
+- Buttons to retake the test or explore another reflection
+
+The result description and visual highlighting are intended to be useful conversation starters, not fixed labels.
+
+### 5. Color guide chat
+
+The result page includes a chat section powered by `ai-assistant.js`.
+
+When a visitor sends a message, the browser:
+
+- Adds the visitor's message to the conversation
+- Sends the message and the color-result context to the website's `/api/chat` endpoint
+- Displays a thinking state while waiting
+- Shows the reply or a readable error message
+
+The chat is for reflection only and does not provide medical or psychological advice.
+
+## Frontend files
+
+- `index.html` — main landing page
+- `style.css` — shared site styles
+- `app.js` — landing-page interactions
+- `color-test.html` — test page layout
+- `color-test.css` — test layout and controls
+- `color-test.js` — questions, answers, scoring, and navigation
+- `color-result.css` — result and leading-color styles
+- `color-result.js` — result highlighting
+- `ai-assistant.css` — chat interface styles
+- `ai-assistant.js` — chat form behavior
+
+## Running the frontend
+
+The frontend is plain HTML, CSS, and JavaScript. There is no build step or package installation.
+
+You can serve it locally with:
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080`.
-
-The chat API is not available from a plain static server. To test the chat locally, run the repository through Wrangler:
-
-```bash
-npx wrangler dev
-```
-
-## Cloudflare Worker deployment
-
-The Worker is the sole chat backend. It is configured in `wrangler.toml` with:
-
-- Worker name: `wontedly-site`
-- Entry point: `src/index.js`
-- Static asset directory: repository root
-- Static asset binding: `ASSETS`
-
-Deploy with Wrangler:
-
-```bash
-npx wrangler deploy
-```
-
-Before deploying, create the production secret in Cloudflare:
-
-1. Open **Workers & Pages → wontedly-site**.
-2. Open **Settings → Variables and Secrets**.
-3. Add a production **Secret** named `OPENROUTER_API_KEY`.
-4. Redeploy the Worker.
-
-Never commit an API key to this repository or put it in browser JavaScript.
-
-The secret can also be checked by opening:
+Then open:
 
 ```text
-https://wontedly-site.dominika-sobczak.workers.dev/api/status
+http://localhost:8080
 ```
 
-The production health response should include:
+Open `color-test.html` to try the full 40-question experience.
 
-```json
-{"ok":true,"chat":true,"openrouterKeyConfigured":true}
-```
+## Privacy and results
 
-## Chat API
+The quiz is calculated in the visitor's browser. It does not display a scientific diagnosis or claim to measure a person's complete personality.
 
-### `POST /api/chat`
-
-Request body:
-
-```json
-{
-  "message": "Why might I score strongly in green?",
-  "context": {
-    "result": "Your starting color: Green",
-    "scores": []
-  }
-}
-```
-
-The backend limits messages to 500 characters and returns a JSON response:
-
-```json
-{
-  "reply": "A Green-leaning result may point to steadiness and care..."
-}
-```
-
-Provider or secret configuration errors are returned as JSON with an appropriate HTTP status.
-
-## Files that may need updating
-
-- `color-test.js`: quiz questions and scoring behavior
-- `color-result.js`: result-color styling
-- `app.js`: landing-page quiz
-- `src/index.js`: Worker routing and chat provider integration
-- `style.css` and the `*-test` / `*-result` CSS files: appearance
+A chat message can include the visitor's color-result context so the assistant can respond more specifically. The assistant should be presented as reflective guidance, not professional advice.
