@@ -1,2 +1,1 @@
-// Cloudflare Pages Functions chat endpoint
-// Deploy requires OPENROUTER_API_KEY in the Pages production environment.
+Deprecated: Cloudflare Pages Functions chat handling is disabled. The chat API is maintained only by the Cloudflare Worker in `src/index.js`, configured through `wrangler.toml`. Set `OPENROUTER_API_KEY` in the Worker production environment.
