@@ -2,11 +2,44 @@
 
 This document describes the deployed application structure and the flow of quiz and chat requests. For the product concept and visitor experience, see [README.md](README.md).
 
-## System at a glance
+## Visual architecture
 
-The site is a static frontend served by a Cloudflare Worker. Quiz questions, navigation, scoring, and result presentation run in the visitor's browser. The optional chat is the only application path that calls a backend: the Worker validates the request and relays it to OpenRouter using a server-side secret. The application has no database or application-owned persistence in this flow.
+```mermaid
+flowchart LR
+    subgraph Browser[Visitor device · browser]
+        Pages[Static pages\nindex.html · color-test.html]
+        Quiz[Quiz logic and local scoring\ncolor-test.js]
+        Result[Result presentation\ncolor-result.js]
+        ChatUI[Chat interface\nai-assistant.js]
+        Pages --> Quiz --> Result
+        Result --> ChatUI
+    end
 
-Open [architecture.html](architecture.html) for a visual, standalone diagram of the components and request paths.
+    subgraph Cloudflare[Cloudflare Worker · wontedly-site]
+        Assets[Static assets binding\nASSETS]
+        Worker[src/index.js]
+        Secret[Secret\nOPENROUTER_API_KEY]
+        Assets --> Pages
+        Worker -. reads .-> Secret
+    end
+
+    OpenRouter[OpenRouter API\nopenrouter/auto]
+
+    Pages <-->|Serve HTML, CSS, JS| Assets
+    ChatUI -->|POST /api/chat\nmessage + result context| Worker
+    Worker -->|HTTPS completion request| OpenRouter
+    OpenRouter -->|Assistant reply| Worker
+    Worker -->|JSON reply or error| ChatUI
+
+    NoteQuiz[Quiz answers stay in browser memory]
+    NoteChat[No database or chat-history persistence]
+    Quiz -.-> NoteQuiz
+    ChatUI -.-> NoteChat
+```
+
+**At a glance:** the quiz path stays in the browser. The chat path goes from the browser to the Cloudflare Worker and then to OpenRouter. The Worker keeps the API key server-side. The external AI call is the chat's main latency and availability dependency.
+
+For a standalone, styled visual version, open [architecture.html](architecture.html).
 
 ## Components and ownership
 
