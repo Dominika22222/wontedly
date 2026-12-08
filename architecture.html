@@ -113,9 +113,9 @@
   <main>
     <span class="tag">System map</span>
     <h1>Wontedly architecture</h1>
-    <p class="intro">The quiz is a browser-only flow. The optional AI chat crosses the application boundary to a Cloudflare Worker and then to OpenRouter.</p>
+    <p class="intro">The quiz is a browser-only flow. The optional AI chat crosses the application boundary to a Cloudflare Worker and then to OpenRouter's free-model router.</p>
 
-    <section class="diagram" aria-label="Architecture diagram showing the visitor browser, Cloudflare Worker, and OpenRouter">
+    <section class="diagram" aria-label="Architecture diagram showing the visitor browser, Cloudflare Worker, and OpenRouter free-model router">
       <div class="boundary">
         <p class="boundary-label">Visitor device · browser</p>
         <div class="column">
@@ -150,31 +150,31 @@
           </article>
           <article class="node worker">
             <h3><code>POST /api/chat</code></h3>
-            <p>Validates message input, reads the server-side <code>OPENROUTER_API_KEY</code>, forwards the request, and returns JSON.</p>
+            <p>Validates message input, reads the server-side <code>OPENROUTER_API_KEY</code>, forwards the request to <code>openrouter/free</code>, and returns JSON.</p>
           </article>
           <article class="node">
             <h3><code>GET /api/status</code></h3>
-            <p>Reports whether a key is present; it does not test credits or provider access.</p>
+            <p>Reports whether a key is present; it does not test credits, limits, or provider availability.</p>
           </article>
         </div>
       </div>
 
       <div class="arrow" aria-label="Worker sends a completion request and receives a reply">
         <span>⇄</span>
-        <small>HTTPS request<br>completion response</small>
+        <small>HTTPS request<br>free-model response</small>
       </div>
 
       <div class="boundary">
         <p class="boundary-label">External provider</p>
         <div class="column">
           <article class="node provider">
-            <span class="tag">AI service</span>
+            <span class="tag">Free-model router</span>
             <h2>OpenRouter</h2>
-            <p><code>openrouter/auto</code> selects a provider model for the chat completion.</p>
+            <p><code>openrouter/free</code> selects an available free model. The application does not configure a paid-model fallback.</p>
           </article>
           <article class="node warning">
             <h3>Availability dependency</h3>
-            <p>Provider latency, account credit, key limits, and model availability determine whether chat can return a reply.</p>
+            <p>Free-model availability, request limits, provider latency, and API-key validity determine whether chat can return a reply.</p>
           </article>
         </div>
       </div>
@@ -187,15 +187,15 @@
       </article>
       <article class="flow-card">
         <h2>Chat flow leaves the browser</h2>
-        <p><strong>Message + result summary/scores → Worker → OpenRouter → reply.</strong> The app does not save chat history in a database.</p>
+        <p><strong>Message + result summary/scores → Worker → OpenRouter free router → reply.</strong> The app does not save chat history in a database.</p>
       </article>
       <article class="flow-card warning">
         <h2>Primary bottleneck</h2>
         <p>The chat request waits for OpenRouter. A slow or rejected provider request delays or prevents the reply; quiz scoring remains usable independently.</p>
       </article>
       <article class="flow-card">
-        <h2>Backend ownership</h2>
-        <p>The Worker in <code>src/index.js</code> is the active backend. <code>functions/api/chat.js</code> is a deprecated Pages stub that returns HTTP 410.</p>
+        <h2>No paid-model fallback</h2>
+        <p>When free models or provider quota are unavailable, chat can fail rather than route to a paid model.</p>
       </article>
     </section>
 

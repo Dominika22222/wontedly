@@ -6,7 +6,8 @@ export default {
       return jsonResponse({
         ok: true,
         chat: Boolean(env.OPENROUTER_API_KEY),
-        openrouterKeyConfigured: Boolean(env.OPENROUTER_API_KEY)
+        openrouterKeyConfigured: Boolean(env.OPENROUTER_API_KEY),
+        freeModelRouting: true
       });
     }
 
@@ -54,6 +55,10 @@ async function handleChat(request, env) {
     return jsonResponse({ error: 'Invalid JSON body' }, 400);
   }
 
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return jsonResponse({ error: 'Invalid request body' }, 400);
+  }
+
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   if (!message) {
     return jsonResponse({ error: 'Message is required' }, 400);
@@ -62,7 +67,12 @@ async function handleChat(request, env) {
     return jsonResponse({ error: 'Message is too long' }, 400);
   }
 
-  const resultContext = JSON.stringify(body.context ?? {}).slice(0, 6000);
+  let resultContext;
+  try {
+    resultContext = JSON.stringify(body.context ?? {}).slice(0, 6000);
+  } catch {
+    return jsonResponse({ error: 'Invalid result context' }, 400);
+  }
 
   let response;
   try {
@@ -75,11 +85,12 @@ async function handleChat(request, env) {
         'X-Title': 'Wontedly Color Guide'
       },
       body: JSON.stringify({
-        model: 'openrouter/auto',
+        // Free Models Router: never fall back to a paid model.
+        model: 'openrouter/free',
         messages: [
           {
             role: 'system',
-            content: 'You are a thoughtful, concise Wontedly color-guide assistant. The test is reflective, not a scientific diagnosis or mental-health assessment. Never diagnose or make strong psychological claims.'
+            content: 'You are a thoughtful, concise Wontedly color-guide assistant. The color test is for reflection only; it is not a scientific personality test, diagnosis, or mental-health assessment. Do not diagnose or present results as facts. Use a warm, practical tone and offer helpful reflection prompts.'
           },
           {
             role: 'user',
@@ -96,7 +107,7 @@ async function handleChat(request, env) {
   }
 
   if (!response.ok) {
-    let providerText = await response.text();
+    const providerText = await response.text();
     let providerMessage = providerText;
     try {
       const providerJson = JSON.parse(providerText);
@@ -108,7 +119,7 @@ async function handleChat(request, env) {
     }
 
     return jsonResponse({
-      error: `OpenRouter rejected the request (${response.status}): ${String(providerMessage).slice(0, 500)}`
+      error: `OpenRouter rejected the free-model request (${response.status}): ${String(providerMessage).slice(0, 500)}`
     }, 502);
   }
 

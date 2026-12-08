@@ -23,12 +23,12 @@ flowchart LR
         Worker -. reads .-> Secret
     end
 
-    OpenRouter[OpenRouter API\nopenrouter/auto]
+    OpenRouter[OpenRouter Free Models Router\nopenrouter/free]
 
     Pages <-->|Serve HTML, CSS, JS| Assets
     ChatUI -->|POST /api/chat\nmessage + result context| Worker
     Worker -->|HTTPS completion request| OpenRouter
-    OpenRouter -->|Assistant reply| Worker
+    OpenRouter -->|Free-model reply or error| Worker
     Worker -->|JSON reply or error| ChatUI
 
     NoteQuiz[Quiz answers stay in browser memory]
@@ -37,7 +37,7 @@ flowchart LR
     ChatUI -.-> NoteChat
 ```
 
-**At a glance:** the quiz path stays in the browser. The chat path goes from the browser to the Cloudflare Worker and then to OpenRouter. The Worker keeps the API key server-side. The external AI call is the chat's main latency and availability dependency.
+**At a glance:** the quiz path stays in the browser. The chat path goes from the browser to the Cloudflare Worker and then to OpenRouter's free-model router. The Worker keeps the API key server-side. The router is configured to select free models only; if free models are unavailable or limits are reached, chat can fail rather than falling back to a paid model.
 
 For a standalone, styled visual version, open [architecture.html](architecture.html).
 
@@ -49,10 +49,10 @@ For a standalone, styled visual version, open [architecture.html](architecture.h
 | `color-test.html` + `color-test.js` | 40-question test, answer state, navigation, score calculation, and result rendering in the browser. |
 | `color-result.js` | Enhances the result display by highlighting the leading color. |
 | `ai-assistant.js` | Reads the displayed result context, submits a chat message to the same-origin `/api/chat` endpoint, and renders the response or an error. |
-| `src/index.js` | Cloudflare Worker entry point. Routes API requests, serves the static asset binding, validates chat input, and calls OpenRouter. |
+| `src/index.js` | Cloudflare Worker entry point. Routes API requests, serves the static asset binding, validates chat input, and calls OpenRouter's free-model router. |
 | `wrangler.toml` | Names the Worker, points to `src/index.js`, and configures the repository root as static assets through the `ASSETS` binding. |
 | `functions/api/chat.js` | Deprecated Cloudflare Pages stub that returns HTTP 410. It is not the active chat implementation. |
-| OpenRouter | External AI provider called by the Worker. Its account/key quota and model availability are outside the site's control. |
+| OpenRouter Free Models Router | Routes requests to an available free model. Free-model availability and rate limits are controlled by the provider. |
 
 ## Request and data flows
 
@@ -68,23 +68,24 @@ For a standalone, styled visual version, open [architecture.html](architecture.h
 1. `ai-assistant.js` reads the visitor's message and the result heading, summary, and score rows from the page.
 2. It posts `{ message, context }` as JSON to the same-origin `POST /api/chat` route. The browser limits the message field to 500 characters; the Worker also enforces that limit and truncates serialized context to 6,000 characters.
 3. `src/index.js` reads `OPENROUTER_API_KEY` from its environment. The key stays server-side.
-4. The Worker sends the prompt to `https://openrouter.ai/api/v1/chat/completions` using `openrouter/auto` and waits for the provider response.
+4. The Worker sends the prompt to `https://openrouter.ai/api/v1/chat/completions` with model `openrouter/free`. This router is intended to select from free models only; there is no paid-model fallback configured by this application.
 5. The Worker returns `{ reply }`, or a JSON error; the browser updates the pending chat message accordingly.
 
 The chat message and result summary/scores are sent to OpenRouter when chat is used. The quiz answers themselves are not sent as individual answers. This repository does not implement a database or save chat history.
 
 ## Runtime configuration
 
-`wrangler.toml` configures the `wontedly-site` Worker with `src/index.js` as its entry point and `.` as its static asset directory. Configure `OPENROUTER_API_KEY` as a Cloudflare Worker secret for the deployed environment. `/api/status` reports whether a non-empty key is bound; that check does **not** validate the key, available credits, key spending limit, or provider/model availability.
+`wrangler.toml` configures the `wontedly-site` Worker with `src/index.js` as its entry point and `.` as its static asset directory. Configure `OPENROUTER_API_KEY` as a Cloudflare Worker secret for the deployed environment. `/api/status` reports whether a non-empty key is bound; that check does **not** validate the key, free-model availability, rate limits, or provider access.
 
 The Pages function under `functions/api/chat.js` is deliberately disabled with HTTP 410 to avoid a second active chat implementation. The Worker is the intended backend.
 
 ## Bottlenecks and failure boundaries
 
 - **External AI call is the chat latency bottleneck.** Each chat request waits synchronously for OpenRouter. Provider latency is directly visible to the visitor; the chat UI displays a “Thinking…” state while waiting.
-- **Provider quota is a hard availability dependency.** A configured key can still be rejected. In particular, a zero spending limit/credit allowance prevents the chat from responding; `/api/status` only checks secret presence.
+- **Free-model availability and limits constrain chat.** The free model pool and provider request limits can change. If free models are unavailable or a limit is reached, the request may fail. This application does not configure a paid-model fallback.
+- **Key presence is not a successful chat test.** `/api/status` confirms only that a key value is bound; it does not verify that the key works or that free-model requests are currently available.
 - **No persistence or conversation memory.** A page reload loses the displayed chat and current quiz state. Each chat request includes the result context and current question, but not earlier messages.
-- **Quiz is independent of chat.** Since scoring runs in the browser, an OpenRouter outage or quota issue should not prevent completing or viewing the quiz.
+- **Quiz is independent of chat.** Since scoring runs in the browser, an OpenRouter outage or free-model limit should not prevent completing or viewing the quiz.
 - **External fonts.** The pages load DM Sans and Manrope from Google Fonts; if that service is unavailable, the CSS fallback fonts are used.
 
 ## Main source files
