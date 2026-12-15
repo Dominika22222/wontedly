@@ -11,9 +11,9 @@
 @supports not (background:color-mix(in srgb,red,transparent)){.main-color-highlight{background:#1d1c19;border-color:var(--result-color,#b84438)}.score-row.is-leading-color{background:#1d1c19;border-color:var(--result-color,#b84438)}}
 
 .color-journey{position:relative;margin:38px 0 30px;padding:clamp(22px,5vw,34px);border:1px solid color-mix(in srgb,var(--result-color,#b84438) 38%,#363831);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--result-color,#b84438) 9%,#171914),#171914 72%)}
-.journey-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
-.journey-heading-actions{display:flex;align-items:center;gap:10px}
-.journey-calendar-toggle{border:0;white-space:nowrap}
+.journey-heading{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.journey-heading-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
+.journey-calendar-toggle{border:0;white-space:nowrap;flex:none}
 .journey-heading h3{margin:8px 0 0;font:800 clamp(1.35rem,3vw,2rem)/1.2 'Manrope',sans-serif;letter-spacing:-.035em}
 .journey-progress{flex:none;padding:8px 10px;border:1px solid #4a4b43;border-radius:999px;color:#d6d3c7;font-size:.78rem}
 .journey-map{position:relative;display:grid;grid-template-columns:repeat(7,minmax(54px,1fr));gap:8px;margin:32px 0 22px;padding:18px 0}
@@ -53,4 +53,4 @@
 .journey-complete{border:0}
 .journey-reset{color:#aaa99f;font-size:.78rem}
 .color-journey.is-complete{box-shadow:0 18px 55px color-mix(in srgb,var(--result-color,#b84438) 12%,transparent)}
-@media(max-width:600px){.journey-heading{flex-direction:column}.journey-heading-actions{width:100%;flex-wrap:wrap}.journey-map{grid-template-columns:repeat(7,1fr);gap:2px}.journey-node-title{display:none}.journey-node-dot{width:24px;height:24px}.journey-actions{align-items:flex-start;flex-direction:column}.journey-complete{width:100%}.journey-calendar{padding:14px}.calendar-grid{gap:4px}.calendar-date{min-height:38px}.calendar-exports{flex-direction:column}.calendar-exports .button{width:100%}}
+@media(max-width:600px){.journey-heading-actions{align-items:flex-start;flex-direction:column}.journey-map{grid-template-columns:repeat(7,1fr);gap:2px}.journey-node-title{display:none}.journey-node-dot{width:24px;height:24px}.journey-actions{align-items:flex-start;flex-direction:column}.journey-complete{width:100%}.journey-calendar{padding:14px}.calendar-grid{gap:4px}.calendar-date{min-height:38px}.calendar-exports{flex-direction:column}.calendar-exports .button{width:100%}}
