@@ -14,6 +14,8 @@
 .journey-heading{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
 .journey-heading-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:auto;min-width:0}
 .journey-calendar-toggle{border:0;white-space:nowrap;flex:none}
+.journey-switch{color:#d9b746;text-decoration:underline;text-underline-offset:3px}
+.journey-switch:hover,.journey-switch:focus-visible{color:#edcf60}
 .journey-heading h3{margin:8px 0 0;font:800 clamp(1.35rem,3vw,2rem)/1.2 'Manrope',sans-serif;letter-spacing:-.035em}
 .journey-progress{flex:none;padding:8px 10px;border:1px solid #4a4b43;border-radius:999px;color:#d6d3c7;font-size:.78rem}
 .journey-map{position:relative;display:grid;grid-template-columns:repeat(7,minmax(54px,1fr));gap:8px;margin:32px 0 22px;padding:18px 0}

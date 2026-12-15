@@ -19,7 +19,7 @@
     <a class="nav-link" href="index.html#how">How it works <span>↗</span></a>
   </header>
   <main class="finder" id="home">
-    <section class="finder-intro">
+    <section class="finder-intro" id="finder-intro">
       <span class="section-num">THE COLOR TEST · 40 QUESTIONS</span>
       <h1>Find a color to <em>start with.</em></h1>
       <p>Answer based on what you usually do, not what you think is ideal. There are no right or wrong answers.</p>
@@ -43,7 +43,7 @@
     </section>
 
     <section class="finder-result hidden" id="finder-result" aria-live="polite">
-      <span class="section-num">YOUR REFLECTION</span>
+      <span class="section-num" id="result-label">YOUR REFLECTION</span>
       <h2 id="result-heading">Your color starting point</h2>
       <p id="result-copy"></p>
       <div class="score-list" id="score-list"></div>
@@ -51,12 +51,13 @@
       <section class="color-journey" id="color-journey" aria-labelledby="journey-title">
         <div class="journey-heading">
           <div>
-            <span class="section-num">YOUR 7-DAY COLOR JOURNEY</span>
+            <span class="section-num" id="journey-source-label">YOUR 7-DAY COLOR JOURNEY</span>
             <h3 id="journey-title">Turn your starting color into a practice</h3>
           </div>
           <div class="journey-heading-actions">
             <span class="journey-progress" id="journey-progress">0 of 7 complete</span>
             <button class="button journey-calendar-toggle" id="journey-calendar-toggle" type="button" aria-expanded="false" aria-controls="journey-calendar">Open calendar</button>
+            <a class="text-button journey-switch hidden" id="journey-switch" href="#">Switch calendar plan</a>
           </div>
         </div>
         <div class="journey-map" id="journey-map" aria-label="Seven-day journey"></div>

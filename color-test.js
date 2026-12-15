@@ -123,6 +123,9 @@ let answers = Array(questions.length).fill(null);
 function begin() {
   questionIndex = 0;
   answers = Array(questions.length).fill(null);
+  document.getElementById('finder-intro').classList.remove('hidden');
+  document.getElementById('score-list').classList.remove('hidden');
+  document.getElementById('result-label').textContent = 'YOUR REFLECTION';
   result.classList.add('hidden');
   quiz.classList.remove('hidden');
   renderQuestion();
@@ -172,6 +175,7 @@ function showResult() {
     : `${colorInfo[ranked[0]].summary} This is a helpful place to start exploring—not a box or a complete description of you.`;
 
   const scoreList = document.getElementById('score-list');
+  scoreList.classList.remove('hidden');
   scoreList.replaceChildren();
   ranked.forEach(color => {
     const info = colorInfo[color];
@@ -223,7 +227,7 @@ continueButton.addEventListener('click', () => {
   }
 });
 
-function initializeJourney(primaryColor) {
+function initializeJourney(primaryColor, reflectionPlan = null) {
   const journey = document.getElementById('color-journey');
   const map = document.getElementById('journey-map');
   const current = document.getElementById('journey-current');
@@ -235,7 +239,10 @@ function initializeJourney(primaryColor) {
   const googleCalendarLink = document.getElementById('google-calendar-link');
   if (!journey || !map || !current || !progress || !calendar || !calendarToggle || !calendarGrid || !calendarMonth || !googleCalendarLink) return;
 
-  const storageKey = 'wontedly-color-journey-v1';
+  const isReflectionPlan = Boolean(reflectionPlan);
+  const storageKey = isReflectionPlan
+    ? `wontedly-reflection-journey-${primaryColor}-v1`
+    : 'wontedly-color-journey-v1';
   const today = new Date();
   const todayString = formatLocalDate(today);
   let state;
@@ -245,7 +252,16 @@ function initializeJourney(primaryColor) {
     state = null;
   }
 
-  if (!state || state.primaryColor !== primaryColor || !Array.isArray(state.completed) || state.completed.length !== 7) {
+  const hasValidProgress = state?.primaryColor === primaryColor && Array.isArray(state.completed) && state.completed.length === 7;
+  const hasValidReflectionDays = Array.isArray(state?.days) && state.days.length === 7;
+  if (isReflectionPlan && (!hasValidProgress || !hasValidReflectionDays)) {
+    state = {
+      ...reflectionPlan,
+      primaryColor,
+      startDate: reflectionPlan.startDate || todayString,
+      completed: Array(7).fill(false)
+    };
+  } else if (!isReflectionPlan && !hasValidProgress) {
     state = {
       primaryColor,
       startDate: todayString,
@@ -258,12 +274,21 @@ function initializeJourney(primaryColor) {
     state.startDate = todayString;
   }
 
+  const planInfo = isReflectionPlan ? state : journeyInfo[primaryColor];
+  const journeySourceLabel = document.getElementById('journey-source-label');
+  journeySourceLabel.textContent = isReflectionPlan
+    ? `${colorInfo[primaryColor].name.toUpperCase()} REFLECTION JOURNEY`
+    : 'YOUR 7-DAY COLOR JOURNEY';
+  document.getElementById('journey-title').textContent = isReflectionPlan
+    ? `Practice your ${colorInfo[primaryColor].name.toLowerCase()} reflection`
+    : 'Turn your starting color into a practice';
+
   let activeDay = state.completed.findIndex(isComplete => !isComplete);
   if (activeDay === -1) activeDay = 6;
   let shownDay = activeDay;
   const journeyStart = parseLocalDate(state.startDate);
   let visibleMonth = new Date(journeyStart.getFullYear(), journeyStart.getMonth(), 1);
-  const journeyDates = journeyInfo[primaryColor].days.map((_, index) => {
+  const journeyDates = planInfo.days.map((_, index) => {
     const date = new Date(journeyStart);
     date.setDate(date.getDate() + index);
     return formatLocalDate(date);
@@ -317,18 +342,18 @@ function initializeJourney(primaryColor) {
 
   function downloadCalendarFile() {
     const timestamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const events = journeyInfo[primaryColor].days.map(([title, promptText], index) => {
+    const events = planInfo.days.map(([title, promptText], index) => {
       const date = parseLocalDate(journeyDates[index]);
       const endDate = formatLocalDate(addDays(date, 1)).replace(/-/g, '');
       const startDate = journeyDates[index].replace(/-/g, '');
       const description = escapeCalendarText(`${promptText}\n\nColor: ${colorInfo[primaryColor].name}. For personal reflection.`);
       return [
         'BEGIN:VEVENT',
-        `UID:wontedly-${primaryColor}-day-${index + 1}-${journeyDates[index]}@wontedly`,
+        `UID:wontedly-${isReflectionPlan ? 'reflection' : 'color-test'}-${primaryColor}-day-${index + 1}-${journeyDates[index]}@wontedly`,
         `DTSTAMP:${timestamp}`,
         `DTSTART;VALUE=DATE:${startDate}`,
         `DTEND;VALUE=DATE:${endDate}`,
-        `SUMMARY:${escapeCalendarText(`Wontedly: ${title}`)}`,
+        `SUMMARY:${escapeCalendarText(`Wontedly ${isReflectionPlan ? 'Reflection' : 'Color Test'}: ${title}`)}`,
         `DESCRIPTION:${description}`,
         'END:VEVENT'
       ];
@@ -366,7 +391,7 @@ function initializeJourney(primaryColor) {
     const firstIncomplete = state.completed.findIndex(isComplete => !isComplete);
     const availableThrough = firstIncomplete === -1 ? 6 : firstIncomplete;
 
-    journeyInfo[primaryColor].days.forEach(([title], index) => {
+    planInfo.days.forEach(([title], index) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'journey-node';
@@ -430,7 +455,7 @@ function initializeJourney(primaryColor) {
       dateButton.type = 'button';
       dateButton.className = 'calendar-date is-journey-date';
       dateButton.textContent = String(day);
-      dateButton.setAttribute('aria-label', `${formatDisplayDate(dateString)}, day ${journeyDay + 1}: ${journeyInfo[primaryColor].days[journeyDay][0]}${state.completed[journeyDay] ? ', completed' : ''}`);
+      dateButton.setAttribute('aria-label', `${formatDisplayDate(dateString)}, day ${journeyDay + 1}: ${planInfo.days[journeyDay][0]}${state.completed[journeyDay] ? ', completed' : ''}`);
       dateButton.setAttribute('aria-pressed', String(shownDay === journeyDay));
       if (state.completed[journeyDay]) dateButton.classList.add('is-complete');
       if (shownDay === journeyDay) dateButton.classList.add('is-selected');
@@ -445,14 +470,14 @@ function initializeJourney(primaryColor) {
   };
 
   const renderCurrent = () => {
-    const [title, promptText] = journeyInfo[primaryColor].days[shownDay];
+    const [title, promptText] = planInfo.days[shownDay];
     const isComplete = state.completed[shownDay];
     const isLocked = shownDay > state.completed.findIndex(isComplete => !isComplete) && state.completed.includes(false);
     current.replaceChildren();
 
     const meta = document.createElement('span');
     meta.className = 'journey-day-meta';
-    meta.textContent = `DAY ${String(shownDay + 1).padStart(2, '0')} · ${formatDisplayDate(journeyDates[shownDay])} · ${journeyInfo[primaryColor].title}`;
+    meta.textContent = `DAY ${String(shownDay + 1).padStart(2, '0')} · ${formatDisplayDate(journeyDates[shownDay])} · ${planInfo.title}`;
 
     const heading = document.createElement('h4');
     heading.textContent = title;
@@ -518,11 +543,52 @@ function initializeJourney(primaryColor) {
 
     const startDate = journeyDates[shownDay].replace(/-/g, '');
     const endDate = formatLocalDate(addDays(parseLocalDate(journeyDates[shownDay]), 1)).replace(/-/g, '');
-    const googleTitle = `Wontedly: ${title}`;
+    const googleTitle = `Wontedly ${isReflectionPlan ? 'Reflection' : 'Color Test'}: ${title}`;
     const googleDetails = `${promptText}\n\nColor: ${colorInfo[primaryColor].name}. For personal reflection.`;
     googleCalendarLink.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(googleTitle)}&dates=${startDate}/${endDate}&details=${encodeURIComponent(googleDetails)}`;
     googleCalendarLink.setAttribute('aria-label', `Add ${title} on ${formatDisplayDate(journeyDates[shownDay])} to Google Calendar`);
   };
+
+  const renderPlanSwitch = () => {
+    const switchLink = document.getElementById('journey-switch');
+    let otherPlan = null;
+    let switchHref = '';
+    let switchLabel = '';
+
+    if (isReflectionPlan) {
+      otherPlan = readStoredJourney('wontedly-color-journey-v1');
+      if (otherPlan?.primaryColor && Array.isArray(otherPlan.completed) && otherPlan.completed.length === 7) {
+        switchHref = 'color-test.html?journey=color-test';
+        switchLabel = 'Switch to your Color Test journey';
+      }
+    } else {
+      for (const color of colorOrder) {
+        const reflection = readStoredJourney(`wontedly-reflection-journey-${color}-v1`);
+        if (reflection?.primaryColor === color && Array.isArray(reflection.completed) && reflection.completed.length === 7) {
+          otherPlan = reflection;
+          switchHref = `color-test.html?journey=reflection&color=${encodeURIComponent(color)}`;
+          switchLabel = `Switch to your ${colorInfo[color].name} reflection`;
+          break;
+        }
+      }
+    }
+
+    if (otherPlan) {
+      switchLink.href = switchHref;
+      switchLink.textContent = switchLabel;
+      switchLink.classList.remove('hidden');
+    }
+  };
+
+  function readStoredJourney(key) {
+    const saved = localStorage.getItem(key);
+    if (!saved) return null;
+    try {
+      return JSON.parse(saved);
+    } catch {
+      return null;
+    }
+  }
 
   calendarToggle.addEventListener('click', () => {
     const isOpening = calendar.classList.contains('hidden');
@@ -543,6 +609,54 @@ function initializeJourney(primaryColor) {
 
   save();
   journey.classList.remove('hidden');
+  renderPlanSwitch();
   renderMap();
   renderCurrent();
+}
+
+function openSavedJourneyFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const journeyMode = params.get('journey');
+  if (journeyMode !== 'reflection' && journeyMode !== 'color-test') return;
+
+  const reflectionColor = params.get('color');
+  if (journeyMode === 'reflection' && !colorOrder.includes(reflectionColor)) return;
+
+  const storageKey = journeyMode === 'reflection'
+    ? `wontedly-reflection-journey-${reflectionColor}-v1`
+    : 'wontedly-color-journey-v1';
+  let savedJourney;
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (!stored) return;
+    savedJourney = JSON.parse(stored);
+  } catch {
+    return;
+  }
+
+  const primaryColor = journeyMode === 'reflection' ? reflectionColor : savedJourney.primaryColor;
+  if (!colorOrder.includes(primaryColor) || !Array.isArray(savedJourney.completed) || savedJourney.completed.length !== 7) return;
+  if (journeyMode === 'reflection' && (!Array.isArray(savedJourney.days) || savedJourney.days.length !== 7)) return;
+
+  const colorSwatches = { red: '#a93d34', yellow: '#b28a2b', green: '#4c6d59', blue: '#3d6a8c' };
+  document.getElementById('finder-intro').classList.add('hidden');
+  quiz.classList.add('hidden');
+  result.classList.remove('hidden');
+  result.style.setProperty('--result-color', colorSwatches[primaryColor]);
+  document.getElementById('result-label').textContent = journeyMode === 'reflection' ? 'YOUR COLOR REFLECTION' : 'YOUR SAVED COLOR TEST JOURNEY';
+  document.getElementById('result-heading').textContent = journeyMode === 'reflection'
+    ? `Your ${colorInfo[primaryColor].name} reflection`
+    : `Your ${colorInfo[primaryColor].name} Color Test journey`;
+  document.getElementById('result-copy').textContent = journeyMode === 'reflection'
+    ? savedJourney.summary
+    : 'Continue your saved seven-day practice based on your Color Test result.';
+  document.getElementById('score-list').classList.add('hidden');
+  initializeJourney(primaryColor, journeyMode === 'reflection' ? savedJourney : null);
+  result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', openSavedJourneyFromUrl, { once: true });
+} else {
+  openSavedJourneyFromUrl();
 }

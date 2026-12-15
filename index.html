@@ -13,6 +13,9 @@
     .color-test-link:hover,.color-test-link:focus-visible{color:#f16c5b!important;text-decoration-color:#f16c5b}
     .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
     @media(max-width:760px){.hero-actions{align-items:stretch;flex-direction:column}.hero-actions .button{width:100%;justify-content:space-between}}
+    .reflection-plan-cta{max-width:680px;margin:28px 0;padding:22px;border:1px solid #ffffff19;border-radius:6px;background:#171a15}
+    .reflection-plan-cta>p:first-child{margin:0 0 14px;color:#c3c0b5;line-height:1.65}
+    .reflection-plan-status{margin:12px 0 0;color:#e3b2a7;font-size:12px}
   </style>
 </head>
 <body>
@@ -27,7 +30,7 @@
       <div class="cards" id="cards"></div>
       <div class="quiz hidden" id="quiz"><div class="quiz-top"><div><span class="section-num">A REFLECTION, NOT A TEST</span><h3 id="type-title"></h3></div><span class="step" id="step"></span></div><div class="progress"><span id="progress"></span></div><div class="question-box"><p class="section-num">THINK ABOUT YOUR EVERYDAY</p><h3 id="question"></h3><div id="options" class="options"></div></div><div class="quiz-controls"><button class="text-button" id="back">← Back</button><button class="button" id="next" disabled>Next <span>→</span></button></div></div>
     </section>
-    <section class="result hidden" id="result"><span class="section-num">03 / YOUR REFLECTION</span><h2 id="result-title"></h2><p class="result-lead" id="result-lead"></p><div class="result-columns"><article><h3>Where you shine</h3><ul id="strengths"></ul></article><article><h3>Worth noticing</h3><ul id="watchouts"></ul></article><article><h3>Try this next</h3><ul id="growth"></ul></article></div><p class="disclaimer">Use this as a prompt for self-reflection, not a diagnosis. People are more complex than any color system.</p><button class="text-button" id="again">↺ Start again</button></section>
+    <section class="result hidden" id="result"><span class="section-num">03 / YOUR REFLECTION</span><h2 id="result-title"></h2><p class="result-lead" id="result-lead"></p><div class="result-columns"><article><h3>Where you shine</h3><ul id="strengths"></ul></article><article><h3>Worth noticing</h3><ul id="watchouts"></ul></article><article><h3>Try this next</h3><ul id="growth"></ul></article></div><p class="disclaimer">Use this as a prompt for self-reflection, not a diagnosis. People are more complex than any color system.</p><div class="reflection-plan-cta"><p>Turn this reflection into a small daily practice. Your seven-day plan will appear in the same calendar as your Color Test journey.</p><button class="button" id="add-reflection-journey" type="button">Add a 7-day practice to my calendar <span>→</span></button><p class="reflection-plan-status hidden" id="reflection-plan-status" role="status" aria-live="polite"></p></div><button class="text-button" id="again">↺ Start again</button></section>
     <footer><a class="brand" href="#home"><span class="mark">w.</span> wontedly</a><span>Curiosity first. Growth always.</span></footer>
   </main><script src="app.js"></script>
 </body></html>

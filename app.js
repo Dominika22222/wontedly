@@ -308,9 +308,60 @@ const profiles = {
 const cards = document.getElementById('cards');
 const quiz = document.getElementById('quiz');
 const result = document.getElementById('result');
+const reflectionJourneyInfo = {
+  red: {
+    title: 'Practice purposeful momentum',
+    days: [
+      ['Choose one priority', 'Pick one outcome that matters today and let it guide what gets your attention.'],
+      ['Pause before acting', 'Before moving quickly, ask yourself: “What might I be missing?”'],
+      ['Listen before solving', 'In one conversation, ask a follow-up question before offering a solution.'],
+      ['Share the reason', 'When you make a direct request, explain why it matters and invite questions.'],
+      ['Hand off one decision', 'Let someone else choose how to complete a small task you would usually control.'],
+      ['Check the impact', 'Ask someone how your pace or communication felt to them, and listen without defending it.'],
+      ['Notice your progress', 'Write down one moment you acted with purpose and one moment you made room for another view.']
+    ]
+  },
+  yellow: {
+    title: 'Practice hopeful connection',
+    days: [
+      ['Choose one focus', 'Pick one meaningful priority before taking on a new idea or commitment.'],
+      ['Make a small next step', 'Spend ten focused minutes moving one exciting idea toward completion.'],
+      ['Have the honest conversation', 'Say one true thing kindly instead of changing the subject to keep the mood light.'],
+      ['Set a kind limit', 'If your time is full, practice saying no or offering a realistic alternative.'],
+      ['Finish before adding', 'Complete one small open task before starting something new.'],
+      ['Connect with depth', 'Give one person your full attention and ask what has been on their mind lately.'],
+      ['Celebrate follow-through', 'Notice one thing you finished, one connection you strengthened, and what you want to carry forward.']
+    ]
+  },
+  green: {
+    title: 'Practice steady self-trust',
+    days: [
+      ['Name your preference', 'Choose one small thing based on what you want, not only what is easiest for others.'],
+      ['Use a kind boundary', 'Say what you can offer and what you cannot take on right now.'],
+      ['Speak up gently', 'Share a differing opinion while staying respectful and connected.'],
+      ['Set a decision time', 'Choose when you will decide, even if you do not have complete certainty.'],
+      ['Ask for support', 'Let someone know one practical way they could support you this week.'],
+      ['Make room for discomfort', 'Notice a moment you want to avoid tension; try one calm, honest sentence instead.'],
+      ['Recognize your needs', 'Write down one need you expressed and one boundary or choice you want to keep practicing.']
+    ]
+  },
+  blue: {
+    title: 'Practice thoughtful clarity',
+    days: [
+      ['Define good enough', 'Before starting a task, decide what “complete enough for now” looks like.'],
+      ['Share an early draft', 'Show someone an unfinished idea and ask for one specific piece of feedback.'],
+      ['Timebox your research', 'Set a short limit for gathering information, then choose the best next step with what you know.'],
+      ['Name a feeling', 'Alongside the facts of a situation, write one sentence about how it feels.'],
+      ['Act on what you know', 'Take one low-risk step without waiting for every detail to be resolved.'],
+      ['Ask for precise feedback', 'Ask someone what is already working and what single change would make it clearer.'],
+      ['Review what you learned', 'Record one useful insight, one thing you completed, and one question you can leave open for now.']
+    ]
+  }
+};
 let type = '';
 let index = 0;
 let answers = [];
+let currentReflectionSummary = '';
 
 cards.innerHTML = Object.entries(profiles).map(([key, profile]) =>
   `<button class="type-card ${key}" data-type="${key}" type="button"><span class="section-num">COLOR STYLE</span><h3>${profile.name}</h3><p>${profile.trait}. A way to reflect, not a label to live up to.</p></button>`
@@ -372,6 +423,7 @@ function showResult() {
   });
   const topSignals = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2);
   const personalReflection = topSignals.map(([signal]) => profile.signals[signal]).join(' ');
+  currentReflectionSummary = personalReflection;
   document.getElementById('result-title').textContent = `Your ${profile.name.toLowerCase()} reflection`;
   document.getElementById('result-lead').textContent = `${profile.desc} ${personalReflection}`;
   for (const [id, list] of [['strengths', profile.strengths], ['watchouts', profile.watch], ['growth', profile.growth]]) {
@@ -381,6 +433,48 @@ function showResult() {
   result.classList.remove('hidden');
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+document.getElementById('add-reflection-journey').addEventListener('click', () => {
+  const profile = profiles[type];
+  const status = document.getElementById('reflection-plan-status');
+  const storageKey = `wontedly-reflection-journey-${type}-v1`;
+  const today = new Date();
+  const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+  try {
+    let plan;
+    const savedPlan = localStorage.getItem(storageKey);
+    if (savedPlan) {
+      try {
+        const parsed = JSON.parse(savedPlan);
+        if (parsed.primaryColor === type && Array.isArray(parsed.completed) && parsed.completed.length === 7) {
+          plan = parsed;
+        }
+      } catch {
+        plan = null;
+      }
+    }
+
+    if (!plan) {
+      plan = {
+        kind: 'reflection',
+        primaryColor: type,
+        startDate,
+        completed: Array(7).fill(false)
+      };
+    }
+
+    plan.kind = 'reflection';
+    plan.title = reflectionJourneyInfo[type].title;
+    plan.summary = `${currentReflectionSummary} Your practice starts with this idea: ${profile.growth[0]}`;
+    plan.days = reflectionJourneyInfo[type].days;
+    localStorage.setItem(storageKey, JSON.stringify(plan));
+    window.location.href = `color-test.html?journey=reflection&color=${encodeURIComponent(type)}`;
+  } catch {
+    status.textContent = 'Your browser could not save this plan. Please allow local storage and try again.';
+    status.classList.remove('hidden');
+  }
+});
 
 document.getElementById('again').addEventListener('click', () => {
   result.classList.add('hidden');
