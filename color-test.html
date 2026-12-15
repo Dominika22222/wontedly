@@ -47,6 +47,35 @@
       <h2 id="result-heading">Your color starting point</h2>
       <p id="result-copy"></p>
       <div class="score-list" id="score-list"></div>
+
+      <section class="color-journey" id="color-journey" aria-labelledby="journey-title">
+        <div class="journey-heading">
+          <div>
+            <span class="section-num">YOUR 7-DAY COLOR JOURNEY</span>
+            <h3 id="journey-title">Turn your starting color into a practice</h3>
+          </div>
+          <div class="journey-heading-actions">
+            <span class="journey-progress" id="journey-progress">0 of 7 complete</span>
+            <button class="button journey-calendar-toggle" id="journey-calendar-toggle" type="button" aria-expanded="false" aria-controls="journey-calendar">Open calendar</button>
+          </div>
+        </div>
+        <div class="journey-map" id="journey-map" aria-label="Seven-day journey"></div>
+        <section class="journey-calendar hidden" id="journey-calendar" aria-label="Journey calendar">
+          <div class="calendar-toolbar">
+            <button class="calendar-month-button" id="calendar-previous-month" type="button" aria-label="Previous month">←</button>
+            <h4 id="calendar-month" aria-live="polite"></h4>
+            <button class="calendar-month-button" id="calendar-next-month" type="button" aria-label="Next month">→</button>
+          </div>
+          <div class="calendar-grid" id="calendar-grid" aria-label="Calendar dates"></div>
+          <div class="calendar-exports">
+            <a class="button" id="google-calendar-link" href="#" target="_blank" rel="noopener">Add selected day to Google Calendar <span>↗</span></a>
+            <button class="button calendar-download" id="download-journey-calendar" type="button">Download all 7 days <span>↓</span></button>
+          </div>
+          <p class="calendar-help">For Apple Calendar, open the downloaded file. For Google Calendar, import it from Settings → Import &amp; export.</p>
+        </section>
+        <div class="journey-current" id="journey-current" aria-live="polite"></div>
+      </section>
+
       <p class="finder-note">This is a self-reflection tool, not a scientific assessment. People are complex, and these color styles can’t capture everything about you.</p>
 
       <section class="ai-assistant" id="ai-assistant" aria-labelledby="ai-assistant-title">

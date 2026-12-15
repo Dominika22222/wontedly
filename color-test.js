@@ -59,6 +59,57 @@ const questions = rawQuestions.map(([prompt, choices], questionIndex) => ({
   }))
 }));
 
+const journeyInfo = {
+  red: {
+    title: 'Practice purposeful momentum',
+    days: [
+      ['Choose one clear outcome', 'Before the day starts, name one outcome that would make today feel meaningful.'],
+      ['Pause before the push', 'Before reacting quickly, take one breath and ask what result you actually want.'],
+      ['Make a small move', 'Take the first concrete action on something you have been postponing.'],
+      ['Ask for the real impact', 'Choose a decision and consider who it helps, who it affects, and what may be lost.'],
+      ['Lead for ten minutes', 'Take responsibility for one conversation or small task without taking over every detail.'],
+      ['Give useful courage', 'Encourage someone by naming what you trust about their ability to act.'],
+      ['Review your momentum', 'Notice one thing you started, one result it created, and one next step to continue.']
+    ]
+  },
+  yellow: {
+    title: 'Practice hopeful connection',
+    days: [
+      ['Share one possibility', 'Describe an idea without worrying about whether it is fully proven yet.'],
+      ['Start a real conversation', 'Ask someone an open question and let their answer lead the discussion.'],
+      ['Change the atmosphere', 'Bring a little warmth, play, or spontaneity into an ordinary moment.'],
+      ['Name appreciation', 'Tell someone specifically what their presence or effort added to your day.'],
+      ['Create a tiny spark', 'Do something that invites curiosity: try a new route, prompt, or activity.'],
+      ['Include one quieter voice', 'Make room for someone who may not naturally enter the conversation.'],
+      ['Review your connections', 'Notice who or what energized you and choose one way to stay connected.']
+    ]
+  },
+  green: {
+    title: 'Practice steady care',
+    days: [
+      ['Create a gentle rhythm', 'Choose one small routine you can repeat calmly throughout the day.'],
+      ['Offer undemanding support', 'Check in on someone without trying to solve their whole situation.'],
+      ['Protect one boundary', 'Notice where you feel stretched and use a kind, clear “not now” or “not for me.”'],
+      ['Make space to listen', 'Let someone finish their thought before offering advice or a response.'],
+      ['Choose comfortable progress', 'Complete one manageable step instead of waiting for a perfect plan.'],
+      ['Reconnect quietly', 'Spend a few minutes with someone or somewhere that makes you feel safe and grounded.'],
+      ['Review what sustained you', 'Name one routine, relationship, or kindness you want to continue.']
+    ]
+  },
+  blue: {
+    title: 'Practice thoughtful clarity',
+    days: [
+      ['Write a clear question', 'Turn one concern into a question that can guide your attention today.'],
+      ['Sort fact from assumption', 'Write down what you know, what you infer, and what remains uncertain.'],
+      ['Study something carefully', 'Give one topic or skill a focused ten-minute period of attention.'],
+      ['Explain it simply', 'Describe an idea to yourself in plain language and remove one unnecessary detail.'],
+      ['Improve one process', 'Find a small step in a routine that could become clearer or more reliable.'],
+      ['Ask for precise feedback', 'Request one specific example or suggestion rather than a general opinion.'],
+      ['Review what you learned', 'Notice one insight, one remaining question, and one useful next action.']
+    ]
+  }
+};
+
 const beginButton = document.getElementById('begin');
 const quiz = document.getElementById('finder-quiz');
 const result = document.getElementById('finder-result');
@@ -150,6 +201,7 @@ function showResult() {
 
   quiz.classList.add('hidden');
   result.classList.remove('hidden');
+  initializeJourney(ranked[0]);
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -170,3 +222,327 @@ continueButton.addEventListener('click', () => {
     showResult();
   }
 });
+
+function initializeJourney(primaryColor) {
+  const journey = document.getElementById('color-journey');
+  const map = document.getElementById('journey-map');
+  const current = document.getElementById('journey-current');
+  const progress = document.getElementById('journey-progress');
+  const calendar = document.getElementById('journey-calendar');
+  const calendarToggle = document.getElementById('journey-calendar-toggle');
+  const calendarGrid = document.getElementById('calendar-grid');
+  const calendarMonth = document.getElementById('calendar-month');
+  const googleCalendarLink = document.getElementById('google-calendar-link');
+  if (!journey || !map || !current || !progress || !calendar || !calendarToggle || !calendarGrid || !calendarMonth || !googleCalendarLink) return;
+
+  const storageKey = 'wontedly-color-journey-v1';
+  const today = new Date();
+  const todayString = formatLocalDate(today);
+  let state;
+  try {
+    state = JSON.parse(localStorage.getItem(storageKey));
+  } catch {
+    state = null;
+  }
+
+  if (!state || state.primaryColor !== primaryColor || !Array.isArray(state.completed) || state.completed.length !== 7) {
+    state = {
+      primaryColor,
+      startDate: todayString,
+      completed: Array(7).fill(false)
+    };
+  } else if (!state.startDate) {
+    state.startDate = state.startedAt ? formatLocalDate(new Date(state.startedAt)) : todayString;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(state.startDate) || Number.isNaN(parseLocalDate(state.startDate).getTime())) {
+    state.startDate = todayString;
+  }
+
+  let activeDay = state.completed.findIndex(isComplete => !isComplete);
+  if (activeDay === -1) activeDay = 6;
+  let shownDay = activeDay;
+  const journeyStart = parseLocalDate(state.startDate);
+  let visibleMonth = new Date(journeyStart.getFullYear(), journeyStart.getMonth(), 1);
+  const journeyDates = journeyInfo[primaryColor].days.map((_, index) => {
+    const date = new Date(journeyStart);
+    date.setDate(date.getDate() + index);
+    return formatLocalDate(date);
+  });
+
+  function formatLocalDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function parseLocalDate(dateString) {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  function formatDisplayDate(dateString, options = { weekday: 'long', month: 'long', day: 'numeric' }) {
+    return new Intl.DateTimeFormat(undefined, options).format(parseLocalDate(dateString));
+  }
+
+  function addDays(date, amount) {
+    const result = new Date(date);
+    result.setDate(result.getDate() + amount);
+    return result;
+  }
+
+  function escapeCalendarText(value) {
+    return value.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  }
+
+  function foldCalendarLine(line) {
+    const folded = [];
+    let currentLine = '';
+    let byteCount = 0;
+    const encoder = new TextEncoder();
+    for (const character of line) {
+      const characterBytes = encoder.encode(character).length;
+      if (byteCount + characterBytes > 73) {
+        folded.push(currentLine);
+        currentLine = ` ${character}`;
+        byteCount = 1 + characterBytes;
+      } else {
+        currentLine += character;
+        byteCount += characterBytes;
+      }
+    }
+    folded.push(currentLine);
+    return folded.join('\r\n');
+  }
+
+  function downloadCalendarFile() {
+    const timestamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const events = journeyInfo[primaryColor].days.map(([title, promptText], index) => {
+      const date = parseLocalDate(journeyDates[index]);
+      const endDate = formatLocalDate(addDays(date, 1)).replace(/-/g, '');
+      const startDate = journeyDates[index].replace(/-/g, '');
+      const description = escapeCalendarText(`${promptText}\n\nColor: ${colorInfo[primaryColor].name}. For personal reflection.`);
+      return [
+        'BEGIN:VEVENT',
+        `UID:wontedly-${primaryColor}-day-${index + 1}-${journeyDates[index]}@wontedly`,
+        `DTSTAMP:${timestamp}`,
+        `DTSTART;VALUE=DATE:${startDate}`,
+        `DTEND;VALUE=DATE:${endDate}`,
+        `SUMMARY:${escapeCalendarText(`Wontedly: ${title}`)}`,
+        `DESCRIPTION:${description}`,
+        'END:VEVENT'
+      ];
+    });
+    const calendarText = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Wontedly//Color Journey//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      ...events.flat(),
+      'END:VCALENDAR'
+    ].map(foldCalendarLine).join('\r\n');
+    const file = new Blob([calendarText], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'wontedly-color-journey.ics';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const save = () => {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  };
+
+  const renderProgress = () => {
+    const count = state.completed.filter(Boolean).length;
+    progress.textContent = `${count} of 7 complete`;
+    journey.classList.toggle('is-complete', count === 7);
+  };
+
+  const renderMap = () => {
+    map.replaceChildren();
+    const firstIncomplete = state.completed.findIndex(isComplete => !isComplete);
+    const availableThrough = firstIncomplete === -1 ? 6 : firstIncomplete;
+
+    journeyInfo[primaryColor].days.forEach(([title], index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'journey-node';
+      button.dataset.day = String(index);
+      button.innerHTML = `<span class="journey-node-number">${String(index + 1).padStart(2, '0')}</span><span class="journey-node-dot" aria-hidden="true"></span><span class="journey-node-title">${title}</span>`;
+      button.setAttribute('aria-label', `Day ${index + 1}: ${title}`);
+      button.setAttribute('aria-pressed', String(shownDay === index));
+
+      if (state.completed[index]) button.classList.add('is-complete');
+      if (index === shownDay) button.classList.add('is-active');
+      if (index > availableThrough) {
+        button.classList.add('is-locked');
+        button.disabled = true;
+        button.setAttribute('aria-label', `Day ${index + 1} unlocks after the previous day`);
+      }
+
+      button.addEventListener('click', () => {
+        shownDay = index;
+        renderMap();
+        renderCurrent();
+      });
+      map.append(button);
+    });
+
+    renderProgress();
+  };
+
+  const renderCalendar = () => {
+    calendarGrid.replaceChildren();
+    calendarMonth.textContent = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(visibleMonth);
+
+    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(day => {
+      const weekday = document.createElement('span');
+      weekday.className = 'calendar-weekday';
+      weekday.textContent = day;
+      calendarGrid.append(weekday);
+    });
+
+    const firstWeekday = (new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1).getDay() + 6) % 7;
+    for (let blank = 0; blank < firstWeekday; blank += 1) {
+      const spacer = document.createElement('span');
+      spacer.className = 'calendar-spacer';
+      spacer.setAttribute('aria-hidden', 'true');
+      calendarGrid.append(spacer);
+    }
+
+    const daysInMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0).getDate();
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day);
+      const dateString = formatLocalDate(date);
+      const journeyDay = journeyDates.indexOf(dateString);
+      if (journeyDay === -1) {
+        const emptyDate = document.createElement('span');
+        emptyDate.className = 'calendar-date is-outside-journey';
+        emptyDate.textContent = String(day);
+        calendarGrid.append(emptyDate);
+        continue;
+      }
+
+      const dateButton = document.createElement('button');
+      dateButton.type = 'button';
+      dateButton.className = 'calendar-date is-journey-date';
+      dateButton.textContent = String(day);
+      dateButton.setAttribute('aria-label', `${formatDisplayDate(dateString)}, day ${journeyDay + 1}: ${journeyInfo[primaryColor].days[journeyDay][0]}${state.completed[journeyDay] ? ', completed' : ''}`);
+      dateButton.setAttribute('aria-pressed', String(shownDay === journeyDay));
+      if (state.completed[journeyDay]) dateButton.classList.add('is-complete');
+      if (shownDay === journeyDay) dateButton.classList.add('is-selected');
+      dateButton.addEventListener('click', () => {
+        shownDay = journeyDay;
+        renderCalendar();
+        renderMap();
+        renderCurrent();
+      });
+      calendarGrid.append(dateButton);
+    }
+  };
+
+  const renderCurrent = () => {
+    const [title, promptText] = journeyInfo[primaryColor].days[shownDay];
+    const isComplete = state.completed[shownDay];
+    const isLocked = shownDay > state.completed.findIndex(isComplete => !isComplete) && state.completed.includes(false);
+    current.replaceChildren();
+
+    const meta = document.createElement('span');
+    meta.className = 'journey-day-meta';
+    meta.textContent = `DAY ${String(shownDay + 1).padStart(2, '0')} · ${formatDisplayDate(journeyDates[shownDay])} · ${journeyInfo[primaryColor].title}`;
+
+    const heading = document.createElement('h4');
+    heading.textContent = title;
+
+    const copy = document.createElement('p');
+    copy.textContent = promptText;
+
+    const actions = document.createElement('div');
+    actions.className = 'journey-actions';
+
+    if (isLocked) {
+      const lockedMessage = document.createElement('p');
+      lockedMessage.className = 'journey-locked-message';
+      lockedMessage.textContent = 'Complete the previous day to unlock this activity.';
+      actions.append(lockedMessage);
+    } else {
+      const completeButton = document.createElement('button');
+      completeButton.type = 'button';
+      completeButton.className = 'button journey-complete';
+      completeButton.textContent = isComplete ? 'Completed — undo' : 'Complete this day';
+      completeButton.addEventListener('click', () => {
+        const wasComplete = state.completed[shownDay];
+        state.completed[shownDay] = !wasComplete;
+        if (wasComplete && shownDay < state.completed.length - 1) {
+          for (let index = shownDay + 1; index < state.completed.length; index += 1) {
+            state.completed[index] = false;
+          }
+        }
+        save();
+        const nextIncomplete = state.completed.findIndex(isComplete => !isComplete);
+        shownDay = nextIncomplete === -1 ? 6 : nextIncomplete;
+        visibleMonth = new Date(parseLocalDate(journeyDates[shownDay]).getFullYear(), parseLocalDate(journeyDates[shownDay]).getMonth(), 1);
+        renderCalendar();
+        renderMap();
+        renderCurrent();
+      });
+      actions.append(completeButton);
+    }
+
+    const resetButton = document.createElement('button');
+    resetButton.type = 'button';
+    resetButton.className = 'text-button journey-reset';
+    resetButton.textContent = 'Restart journey';
+    resetButton.addEventListener('click', () => {
+      state.completed = Array(7).fill(false);
+      const restartDate = new Date();
+      state.startDate = formatLocalDate(restartDate);
+      shownDay = 0;
+      visibleMonth = new Date(restartDate.getFullYear(), restartDate.getMonth(), 1);
+      journeyDates.forEach((_, index) => {
+        const date = new Date(restartDate);
+        date.setDate(date.getDate() + index);
+        journeyDates[index] = formatLocalDate(date);
+      });
+      save();
+      renderCalendar();
+      renderMap();
+      renderCurrent();
+    });
+    actions.append(resetButton);
+
+    current.append(meta, heading, copy, actions);
+
+    const startDate = journeyDates[shownDay].replace(/-/g, '');
+    const endDate = formatLocalDate(addDays(parseLocalDate(journeyDates[shownDay]), 1)).replace(/-/g, '');
+    const googleTitle = `Wontedly: ${title}`;
+    const googleDetails = `${promptText}\n\nColor: ${colorInfo[primaryColor].name}. For personal reflection.`;
+    googleCalendarLink.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(googleTitle)}&dates=${startDate}/${endDate}&details=${encodeURIComponent(googleDetails)}`;
+    googleCalendarLink.setAttribute('aria-label', `Add ${title} on ${formatDisplayDate(journeyDates[shownDay])} to Google Calendar`);
+  };
+
+  calendarToggle.addEventListener('click', () => {
+    const isOpening = calendar.classList.contains('hidden');
+    calendar.classList.toggle('hidden', !isOpening);
+    calendarToggle.setAttribute('aria-expanded', String(isOpening));
+    calendarToggle.innerHTML = isOpening ? 'Close calendar' : 'Open calendar';
+    if (isOpening) renderCalendar();
+  });
+  document.getElementById('calendar-previous-month').addEventListener('click', () => {
+    visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+    renderCalendar();
+  });
+  document.getElementById('calendar-next-month').addEventListener('click', () => {
+    visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
+    renderCalendar();
+  });
+  document.getElementById('download-journey-calendar').addEventListener('click', downloadCalendarFile);
+
+  save();
+  journey.classList.remove('hidden');
+  renderMap();
+  renderCurrent();
+}
