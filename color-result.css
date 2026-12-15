@@ -12,7 +12,7 @@
 
 .color-journey{position:relative;margin:38px 0 30px;padding:clamp(22px,5vw,34px);border:1px solid color-mix(in srgb,var(--result-color,#b84438) 38%,#363831);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--result-color,#b84438) 9%,#171914),#171914 72%)}
 .journey-heading{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
-.journey-heading-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
+.journey-heading-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:auto;min-width:0}
 .journey-calendar-toggle{border:0;white-space:nowrap;flex:none}
 .journey-heading h3{margin:8px 0 0;font:800 clamp(1.35rem,3vw,2rem)/1.2 'Manrope',sans-serif;letter-spacing:-.035em}
 .journey-progress{flex:none;padding:8px 10px;border:1px solid #4a4b43;border-radius:999px;color:#d6d3c7;font-size:.78rem}
