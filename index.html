@@ -8,13 +8,20 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="card-fix.css">
-  <style>.color-test-link{color:#b84438!important;text-decoration:underline;text-decoration-color:#b84438;text-underline-offset:3px}.color-test-link:hover,.color-test-link:focus-visible{color:#f16c5b!important;text-decoration-color:#f16c5b}</style>
+  <style>
+    .color-test-link{color:#b84438!important;text-decoration:underline;text-decoration-color:#b84438;text-underline-offset:3px}
+    .color-test-link:hover,.color-test-link:focus-visible{color:#f16c5b!important;text-decoration-color:#f16c5b}
+    .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+    .hero-actions .button-test{background:#a93d34;color:#fff}
+    .hero-actions .button-test:hover{background:#c45145}
+    @media(max-width:760px){.hero-actions{align-items:stretch;flex-direction:column}.hero-actions .button{width:100%;justify-content:space-between}}
+  </style>
 </head>
 <body>
   <header class="top"><a class="brand" href="#home"><span class="mark">w.</span> wontedly</a><a class="nav-link" href="#how">How it works <span>↗</span></a></header>
   <main id="home">
     <section class="hero">
-      <div class="hero-copy"><p class="eyebrow"><span class="dot"></span> A little more self-understanding</p><h1>Know your color.<br><em>Grow on purpose.</em></h1><p class="intro">Personality isn’t a box. It’s a starting point for understanding what brings out your best—and what you might want to work on.</p><a class="button" href="#check">Find your next insight <span>↓</span></a><p class="note">A few thoughtful questions. Advice that feels personal.</p></div>
+      <div class="hero-copy"><p class="eyebrow"><span class="dot"></span> A little more self-understanding</p><h1>Know your color.<br><em>Grow on purpose.</em></h1><p class="intro">Personality isn’t a box. It’s a starting point for understanding what brings out your best—and what you might want to work on.</p><div class="hero-actions"><a class="button" href="#check">Find your next insight <span>↓</span></a><a class="button button-test" href="color-test.html">Take the 40-question color test <span>↗</span></a></div><p class="note">Not sure which color fits? Start with the test. Your answers stay in this browser.</p></div>
       <div class="color-art" aria-label="Four color personality styles"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="color-center">YOUR<br><b>UNIQUE<br>BLEND</b></div><div class="orb red"><b>RED</b><small>drive</small></div><div class="orb yellow"><b>YELLOW</b><small>energy</small></div><div class="orb green"><b>GREEN</b><small>balance</small></div><div class="orb blue"><b>BLUE</b><small>clarity</small></div></div>
     </section>
     <section class="intro-row" id="how"><span class="section-num">01 / THE IDEA</span><p>Start by choosing the color style that feels most familiar to you: <b>Red</b> for drive, <b>Yellow</b> for energy, <b>Green</b> for steadiness, or <b>Blue</b> for clarity. You’ll answer ten thoughtful questions about how you tend to respond to everyday situations, make decisions, connect with people, and handle challenges. Not sure which color feels like you? <a class="color-test-link" href="color-test.html">Take the color test</a> to explore your style through thoughtful questions. There are no right or wrong answers—choose the response that feels most like you, not the one you think you should choose. At the end, you’ll get a personal reflection on the strengths you bring, patterns worth noticing, and practical ideas for growth. Your color is a starting point for self-reflection, not a fixed label; people are complex, and you may recognize parts of yourself in more than one style.</p></section>
